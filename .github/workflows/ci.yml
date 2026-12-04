@@ -71,7 +71,7 @@ jobs:
         run: uv run pytest tests/integration -q
 
   frontend:
-    name: Frontend (lint, types, tests)
+    name: Frontend (lint, types, tests, build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -90,6 +90,7 @@ jobs:
       - run: bun run lint
       - run: bun run typecheck
       - run: bun run test
+      - run: bun run build
 
   terraform:
     name: Terraform validate
