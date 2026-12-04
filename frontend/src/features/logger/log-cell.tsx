@@ -18,8 +18,9 @@ type Props = {
 
 /**
  * One number in the logger: numeric keypad, everything selected on focus, "," or "." accepted.
- * It commits on blur or Enter, and Enter jumps to the next cell. Invalid text stays visible with a
- * danger edge instead of being thrown away.
+ * Valid numbers are kept as they are typed, so closing the tab mid-field loses nothing. The text is
+ * checked and tidied on blur or Enter, and Enter jumps to the next cell. Invalid text stays visible
+ * with a danger edge instead of being thrown away.
  */
 export function LogCell({ field, value, onValueChange, onValidityChange, label, placeholder }: Props) {
   const [text, setText] = useState(show(value));
@@ -64,7 +65,11 @@ export function LogCell({ field, value, onValueChange, onValidityChange, label, 
         focused.current = true;
         event.target.select();
       }}
-      onChange={(event) => setText(event.target.value)}
+      onChange={(event) => {
+        setText(event.target.value);
+        const parsed = parseValue(event.target.value, field);
+        if (parsed !== "invalid" && parsed !== value) onValueChange(parsed);
+      }}
       onBlur={() => {
         focused.current = false;
         commit();
