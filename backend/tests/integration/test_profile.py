@@ -56,7 +56,13 @@ def test_skipping_everything_still_completes_onboarding(client, db):
 
 
 def test_the_form_sends_null_for_every_field_it_skipped(client, db):
-    body = {"display_name": None, "birth_date": None, "sex": None, "height_cm": None, "first_measurement": None}
+    body = {
+        "display_name": None,
+        "birth_date": None,
+        "sex": None,
+        "height_cm": None,
+        "first_measurement": None,
+    }
     assert onboard(client, **body).status_code == 200
 
 
@@ -82,7 +88,9 @@ def test_a_blank_name_is_no_name(client, db):
 
 def test_onboarding_happens_once(client, db):
     assert onboard(client).status_code == 200
-    second = onboard(client, display_name="Ktoś", first_measurement={"measured_on": TODAY.isoformat(), "mass_kg": 80})
+    second = onboard(
+        client, display_name="Ktoś", first_measurement={"measured_on": TODAY.isoformat(), "mass_kg": 80}
+    )
     assert second.status_code == 409
     assert client.get("/api/v1/me/profile", headers=HEADERS).json()["display_name"] is None
     assert client.get("/api/v1/me/measurements", headers=HEADERS).json() == []

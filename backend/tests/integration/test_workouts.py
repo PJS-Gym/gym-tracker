@@ -19,7 +19,10 @@ def test_saving_a_workout_from_the_logger(client, db):
     row = exercise(db, me, "Row", ["upper_back"])
     body = a_workout(
         [
-            {"exercise_id": bench, "sets": [{"reps": 8, "weight_kg": 60, "rpe": 8}, {"reps": 8, "weight_kg": 62.25}]},
+            {
+                "exercise_id": bench,
+                "sets": [{"reps": 8, "weight_kg": 60, "rpe": 8}, {"reps": 8, "weight_kg": 62.25}],
+            },
             {"exercise_id": row, "sets": [{"reps": 10, "weight_kg": 40, "rpe": 7.5}]},
             {"exercise_id": bench, "sets": [{"reps": 12, "weight_kg": 40}]},
             {"exercise_id": row, "sets": []},
@@ -36,7 +39,11 @@ def test_saving_a_workout_from_the_logger(client, db):
     assert [e["name"] for e in saved["exercises"]] == ["Bench", "Row", "Bench"]
     assert saved["exercises"][0]["sets"][1] == {"reps": 8, "weight_kg": 62.25, "rpe": None}
     # Bench 3 sets: chest 3, triceps 1.5. Row 1 set: upper back 1.
-    assert [(g["key"], g["effective_sets"]) for g in saved["groups"]] == [("chest", 3), ("triceps", 1.5), ("upper_back", 1)]
+    assert [(g["key"], g["effective_sets"]) for g in saved["groups"]] == [
+        ("chest", 3),
+        ("triceps", 1.5),
+        ("upper_back", 1),
+    ]
     # Tonnage: 480 + 498 + 480 to the chest; 400 to the upper back.
     assert saved["groups"][0]["tonnage_kg"] == 1458
     assert saved["tonnage_kg"] == 1858
@@ -49,7 +56,10 @@ def test_several_workouts_on_the_same_day_and_a_late_entry(client, db):
     sets = [{"exercise_id": bench, "sets": [{"reps": 5, "weight_kg": 50}]}]
     assert client.post(URL, json=a_workout(sets), headers=HEADERS).status_code == 201
     assert client.post(URL, json=a_workout(sets), headers=HEADERS).status_code == 201
-    assert client.post(URL, json=a_workout(sets, day=TODAY - timedelta(days=40)), headers=HEADERS).status_code == 201
+    assert (
+        client.post(URL, json=a_workout(sets, day=TODAY - timedelta(days=40)), headers=HEADERS).status_code
+        == 201
+    )
 
 
 @pytest.mark.parametrize(
@@ -64,7 +74,16 @@ def test_several_workouts_on_the_same_day_and_a_late_entry(client, db):
         ({}, [{"reps": 5, "weight_kg": 50, "rpe": 7.3}]),
         ({}, [{"reps": 5, "weight_kg": 50, "rpe": 10.5}]),
     ],
-    ids=["future date", "no sets", "0 reps", "101 reps", "over 1000 kg", "kg off the 0.25 step", "RPE off the 0.5 step", "RPE over 10"],
+    ids=[
+        "future date",
+        "no sets",
+        "0 reps",
+        "101 reps",
+        "over 1000 kg",
+        "kg off the 0.25 step",
+        "RPE off the 0.5 step",
+        "RPE over 10",
+    ],
 )
 def test_an_invalid_workout_is_refused(client, db, change, sets):
     me = user_id(client, db)
@@ -85,7 +104,10 @@ def test_the_history_is_newest_first_in_pages_of_20(client, db):
     me = user_id(client, db)
     bench = exercise(db, me, "Bench", ["chest"], ["triceps"])
     row = exercise(db, me, "Row", ["upper_back"])
-    ids = [workout(db, me, TODAY - timedelta(days=day), [(bench, [(5, 50), (5, 50)]), (row, [(10, 40)])]) for day in range(45)]
+    ids = [
+        workout(db, me, TODAY - timedelta(days=day), [(bench, [(5, 50), (5, 50)]), (row, [(10, 40)])])
+        for day in range(45)
+    ]
 
     first = client.get(URL, headers=HEADERS).json()
     second = client.get(URL, params={"after": first["next"]}, headers=HEADERS).json()
@@ -111,16 +133,23 @@ def test_editing_a_workout_keeps_its_report(client, db):
     last_week = MONDAY - timedelta(days=3)
     workout_id = workout(db, me, last_week, [(bench, [(5, 50)])])
     db.execute(
-        "INSERT INTO reports (user_id, week_start, status, snapshot, issued_at) VALUES (%s, %s, 'ready', %s, now())",
+        "INSERT INTO reports (user_id, week_start, status, snapshot, issued_at) "
+        "VALUES (%s, %s, 'ready', %s, now())",
         (me, MONDAY - timedelta(weeks=1), '{"workouts": 1}'),
     )
-    body = a_workout([{"exercise_id": row, "sets": [{"reps": 10, "weight_kg": 40}]}], day=last_week - timedelta(days=1), note="Zmiana")
+    body = a_workout(
+        [{"exercise_id": row, "sets": [{"reps": 10, "weight_kg": 40}]}],
+        day=last_week - timedelta(days=1),
+        note="Zmiana",
+    )
 
     edited = client.put(f"{URL}/{workout_id}", json=body, headers=HEADERS).json()
 
     assert (edited["workout_date"], edited["note"]) == ((last_week - timedelta(days=1)).isoformat(), "Zmiana")
     assert [e["name"] for e in edited["exercises"]] == ["Row"]
-    assert db.execute("SELECT snapshot FROM reports WHERE user_id = %s", (me,)).fetchone()[0] == {"workouts": 1}
+    assert db.execute("SELECT snapshot FROM reports WHERE user_id = %s", (me,)).fetchone()[0] == {
+        "workouts": 1
+    }
 
 
 def test_deleting_a_workout_keeps_its_report(client, db):
@@ -128,7 +157,8 @@ def test_deleting_a_workout_keeps_its_report(client, db):
     bench = exercise(db, me, "Bench", ["chest"])
     workout_id = workout(db, me, MONDAY - timedelta(days=3), [(bench, [(5, 50)])])
     db.execute(
-        "INSERT INTO reports (user_id, week_start, status, snapshot, issued_at) VALUES (%s, %s, 'ready', %s, now())",
+        "INSERT INTO reports (user_id, week_start, status, snapshot, issued_at) "
+        "VALUES (%s, %s, 'ready', %s, now())",
         (me, MONDAY - timedelta(weeks=1), '{"workouts": 1}'),
     )
 
@@ -136,7 +166,9 @@ def test_deleting_a_workout_keeps_its_report(client, db):
 
     assert client.get(f"{URL}/{workout_id}", headers=HEADERS).status_code == 404
     assert client.get(URL, headers=HEADERS).json()["items"] == []
-    assert db.execute("SELECT snapshot FROM reports WHERE user_id = %s", (me,)).fetchone()[0] == {"workouts": 1}
+    assert db.execute("SELECT snapshot FROM reports WHERE user_id = %s", (me,)).fetchone()[0] == {
+        "workouts": 1
+    }
 
 
 def test_someone_elses_workout_cannot_be_changed_or_deleted(client, db):

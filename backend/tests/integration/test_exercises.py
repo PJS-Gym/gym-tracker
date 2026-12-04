@@ -9,7 +9,9 @@ JAN = {"Authorization": f"Bearer {make_token(sub='user_jan')}"}
 URL = "/api/v1/me/exercises"
 
 
-def shared(db, name: str, name_pl: str | None, equipment: str, primary: list[str], secondary=(), category="strength") -> int:
+def shared(
+    db, name: str, name_pl: str | None, equipment: str, primary: list[str], secondary=(), category="strength"
+) -> int:
     source_id = f"test_{name}"
     exercise_id = db.execute(
         """
@@ -30,11 +32,19 @@ def shared(db, name: str, name_pl: str | None, equipment: str, primary: list[str
 def bench(db):
     # The db fixture has already removed every user and their workouts, so nothing points at these.
     db.execute("DELETE FROM exercises WHERE source = 'test'")
-    return shared(db, "Barbell Bench Press", "Wyciskanie sztangi na ławce płaskiej", "barbell", ["chest"], ["triceps"])
+    return shared(
+        db, "Barbell Bench Press", "Wyciskanie sztangi na ławce płaskiej", "barbell", ["chest"], ["triceps"]
+    )
 
 
 def payload(**overrides):
-    return {"name": "Pompki na poręczach", "equipment": "body only", "primary": ["chest"], "secondary": ["triceps"], **overrides}
+    return {
+        "name": "Pompki na poręczach",
+        "equipment": "body only",
+        "primary": ["chest"],
+        "secondary": ["triceps"],
+        **overrides,
+    }
 
 
 def test_exercise_routes_need_a_token(client):
@@ -85,7 +95,14 @@ def test_adding_an_own_exercise(client, db):
         {"primary": ["not_a_group"]},
         {"equipment": "spaceship"},
     ],
-    ids=["name too short", "name too long", "no primary group", "group in both roles", "unknown group", "unknown equipment"],
+    ids=[
+        "name too short",
+        "name too long",
+        "no primary group",
+        "group in both roles",
+        "unknown group",
+        "unknown equipment",
+    ],
 )
 def test_an_invalid_own_exercise_is_refused(client, db, overrides):
     user_id(client, db)
@@ -111,7 +128,9 @@ def test_a_shared_exercise_cannot_be_changed(client, db, bench):
 def test_editing_an_own_exercise(client, db):
     created = client.post(URL, json=payload(), headers=HEADERS).json()["id"]
 
-    body = client.put(f"{URL}/{created}", json=payload(name="Dipy", primary=["triceps"], secondary=[]), headers=HEADERS).json()
+    body = client.put(
+        f"{URL}/{created}", json=payload(name="Dipy", primary=["triceps"], secondary=[]), headers=HEADERS
+    ).json()
 
     assert (body["name"], body["primary"], body["secondary"]) == ("Dipy", ["triceps"], [])
 
@@ -130,8 +149,9 @@ def test_a_logged_exercise_is_hidden_but_stays_in_its_workouts(client, db):
 
     assert client.delete(f"{URL}/{created}", headers=HEADERS).status_code == 204
 
-    names = [e["name"] for e in client.get(URL, headers=HEADERS).json()["exercises"]]
-    assert "Pompki na poręczach" not in names
+    # By id: the imported catalogue has a shared exercise with the same Polish name.
+    ids = [e["id"] for e in client.get(URL, headers=HEADERS).json()["exercises"]]
+    assert created not in ids
     page = client.get(f"/api/v1/me/workouts/{logged}", headers=HEADERS).json()
     assert page["exercises"][0]["name"] == "Pompki na poręczach"
     assert page["groups"][0]["key"] == "chest"
@@ -145,7 +165,8 @@ def test_changing_muscle_groups_leaves_issued_reports_alone(client, db):
     me = user_id(client, db)
     snapshot = '{"muscle_map": [{"key": "chest", "effective_sets": 3}]}'
     db.execute(
-        "INSERT INTO reports (user_id, week_start, status, snapshot, issued_at) VALUES (%s, %s, 'ready', %s, now())",
+        "INSERT INTO reports (user_id, week_start, status, snapshot, issued_at) "
+        "VALUES (%s, %s, 'ready', %s, now())",
         (me, MONDAY - timedelta(weeks=1), snapshot),
     )
 
@@ -187,7 +208,9 @@ def test_history_shows_the_last_5_workouts(client, db, bench):
     body = client.get(f"{URL}/{bench}/history", headers=HEADERS).json()
 
     assert body["workouts"] == 7
-    assert [w["workout_date"] for w in body["recent"]] == [(TODAY - timedelta(days=d)).isoformat() for d in range(5)]
+    assert [w["workout_date"] for w in body["recent"]] == [
+        (TODAY - timedelta(days=d)).isoformat() for d in range(5)
+    ]
     assert len(body["points"]) == 7
 
 

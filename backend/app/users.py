@@ -16,7 +16,7 @@ _COLUMNS = "id, clerk_id, email, created_at"
 
 
 def _to_user(row: tuple) -> User:
-    return User(**dict(zip(("id", "clerk_id", "email", "created_at"), row)))
+    return User(**dict(zip(("id", "clerk_id", "email", "created_at"), row, strict=True)))
 
 
 def get_or_create_user(conn: Connection, clerk_id: str, load_email: Callable[[], str | None]) -> User:

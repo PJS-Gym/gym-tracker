@@ -27,7 +27,9 @@ def exercise(db, owner: int, name: str, primary: list[str], secondary: list[str]
     return exercise_id
 
 
-def workout(db, owner: int, day: date, exercises: list[tuple[int, list[tuple[int, float]]]], finished=True) -> int:
+def workout(
+    db, owner: int, day: date, exercises: list[tuple[int, list[tuple[int, float]]]], finished=True
+) -> int:
     workout_id = db.execute(
         "INSERT INTO workouts (user_id, workout_date, finished_at) VALUES (%s, %s, %s) RETURNING id",
         (owner, day, "now()" if finished else None),
@@ -36,7 +38,8 @@ def workout(db, owner: int, day: date, exercises: list[tuple[int, list[tuple[int
         db.execute("UPDATE workouts SET finished_at = now() WHERE id = %s", (workout_id,))
     for position, (exercise_id, sets) in enumerate(exercises):
         we = db.execute(
-            "INSERT INTO workout_exercises (workout_id, exercise_id, position) VALUES (%s, %s, %s) RETURNING id",
+            "INSERT INTO workout_exercises (workout_id, exercise_id, position) "
+            "VALUES (%s, %s, %s) RETURNING id",
             (workout_id, exercise_id, position),
         ).fetchone()[0]
         for set_position, (reps, kg) in enumerate(sets):
@@ -70,7 +73,12 @@ def test_home_shows_the_latest_workout_and_this_week(client, db):
 
     body = client.get("/api/v1/me/home", headers=HEADERS).json()
 
-    assert body["last_workout"] == {"id": latest, "workout_date": MONDAY.isoformat(), "exercises": 2, "sets": 3}
+    assert body["last_workout"] == {
+        "id": latest,
+        "workout_date": MONDAY.isoformat(),
+        "exercises": 2,
+        "sets": 3,
+    }
     # Bench: 2 sets × (1 chest + 0.5 triceps) = 3. Row: 1 upper back = 1.
     assert body["week"]["workouts"] == 1
     assert body["week"]["effective_sets"] == 4
@@ -103,7 +111,10 @@ def test_summary_puts_the_busiest_groups_first_and_empty_ones_last(client, db):
     keys = [group["key"] for group in client.get("/api/v1/me/summary", headers=HEADERS).json()["groups"]]
 
     assert keys[:2] == ["chest", "triceps"]
-    sets = [group["effective_sets"] for group in client.get("/api/v1/me/summary", headers=HEADERS).json()["groups"]]
+    sets = [
+        group["effective_sets"]
+        for group in client.get("/api/v1/me/summary", headers=HEADERS).json()["groups"]
+    ]
     assert sets == sorted(sets, reverse=True)
 
 
@@ -119,14 +130,20 @@ def test_last_week_and_a_custom_range(client, db):
         f"/api/v1/me/summary?range=custom&from={last_monday}&to={last_monday}", headers=HEADERS
     ).json()
 
-    assert last_week["range"] == {"kind": "last_week", "start": last_monday.isoformat(), "end": (MONDAY - timedelta(days=1)).isoformat()}
+    assert last_week["range"] == {
+        "kind": "last_week",
+        "start": last_monday.isoformat(),
+        "end": (MONDAY - timedelta(days=1)).isoformat(),
+    }
     assert last_week["workouts"] == 1
     assert this_week["workouts"] == 0
     assert custom["workouts"] == 1
 
 
 def test_a_custom_range_cannot_end_before_it_starts(client, db):
-    response = client.get(f"/api/v1/me/summary?range=custom&from={MONDAY}&to={MONDAY - timedelta(days=1)}", headers=HEADERS)
+    response = client.get(
+        f"/api/v1/me/summary?range=custom&from={MONDAY}&to={MONDAY - timedelta(days=1)}", headers=HEADERS
+    )
     assert response.status_code == 422
 
 

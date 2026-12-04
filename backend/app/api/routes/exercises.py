@@ -53,7 +53,7 @@ def read_last_sets(
     before: date,
     exclude: int | None = None,
 ):
-    """"Ostatnio" for each exercise: the best set of the latest workout before `before` (and not `exclude`)."""
+    """Each exercise's "Ostatnio": the best set of the latest workout before `before`, not `exclude`."""
     return last_sets(conn, user.id, ids, before, exclude)
 
 

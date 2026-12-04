@@ -35,7 +35,10 @@ def read_summary(
     start: Annotated[date | None, Query(alias="from")] = None,
     end: Annotated[date | None, Query(alias="to")] = None,
 ):
-    """Workouts, effective sets and tonnage per muscle group over a range. `from` and `to` are for `range=custom`."""
+    """Workouts, effective sets and tonnage per muscle group over a range.
+
+    `from` and `to` are for `range=custom`.
+    """
     try:
         date_range = resolve_range(range_kind, today_in_warsaw(), start, end)
     except InvalidRange as error:

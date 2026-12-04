@@ -34,7 +34,10 @@ def _check_birth_date(value: date | None) -> date | None:
         return None
     # The browser checks against the user's local day; allow a day either way for time zones.
     today = date.today()
-    if _age_on(value, today + timedelta(days=1)) < MIN_AGE or _age_on(value, today - timedelta(days=1)) > MAX_AGE:
+    if (
+        _age_on(value, today + timedelta(days=1)) < MIN_AGE
+        or _age_on(value, today - timedelta(days=1)) > MAX_AGE
+    ):
         raise ValueError(f"age must be between {MIN_AGE} and {MAX_AGE}")
     return value
 
@@ -124,11 +127,13 @@ _MEASUREMENT_COLUMNS = ("id", "measured_on", "mass_kg", "chest_cm", "hips_cm")
 
 
 def _to_profile(row: tuple) -> Profile:
-    return Profile(**dict(zip(_PROFILE_COLUMNS, row)))
+    return Profile(**dict(zip(_PROFILE_COLUMNS, row, strict=True)))
 
 
 def get_profile(conn: Connection, user_id: int) -> Profile:
-    row = conn.execute(f"select {', '.join(_PROFILE_COLUMNS)} from users where id = %s", (user_id,)).fetchone()
+    row = conn.execute(
+        f"select {', '.join(_PROFILE_COLUMNS)} from users where id = %s", (user_id,)
+    ).fetchone()
     return _to_profile(row)
 
 
@@ -152,7 +157,8 @@ def complete_onboarding(conn: Connection, user_id: int, onboarding: Onboarding) 
     """
     with conn.transaction():
         row = conn.execute(
-            f"update users set display_name = %s, birth_date = %s, sex = %s, height_cm = %s, onboarded_at = now() "
+            "update users set display_name = %s, birth_date = %s, sex = %s, height_cm = %s, "
+            "onboarded_at = now() "
             f"where id = %s and onboarded_at is null returning {', '.join(_PROFILE_COLUMNS)}",
             (onboarding.display_name, onboarding.birth_date, onboarding.sex, onboarding.height_cm, user_id),
         ).fetchone()
@@ -169,7 +175,7 @@ def add_measurement(conn: Connection, user_id: int, measurement: MeasurementIn) 
         f"values (%s, %s, %s, %s, %s) returning {', '.join(_MEASUREMENT_COLUMNS)}",
         (user_id, measurement.measured_on, measurement.mass_kg, measurement.chest_cm, measurement.hips_cm),
     ).fetchone()
-    return Measurement(**dict(zip(_MEASUREMENT_COLUMNS, row)))
+    return Measurement(**dict(zip(_MEASUREMENT_COLUMNS, row, strict=True)))
 
 
 def list_measurements(conn: Connection, user_id: int) -> list[Measurement]:
@@ -178,4 +184,4 @@ def list_measurements(conn: Connection, user_id: int) -> list[Measurement]:
         "where user_id = %s order by measured_on desc, id desc",
         (user_id,),
     ).fetchall()
-    return [Measurement(**dict(zip(_MEASUREMENT_COLUMNS, row))) for row in rows]
+    return [Measurement(**dict(zip(_MEASUREMENT_COLUMNS, row, strict=True))) for row in rows]

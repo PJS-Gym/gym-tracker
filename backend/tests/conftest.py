@@ -3,10 +3,10 @@ import time
 from pathlib import Path
 
 import jwt
-from alembic import command
-from alembic.config import Config
 import psycopg
 import pytest
+from alembic import command
+from alembic.config import Config
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient

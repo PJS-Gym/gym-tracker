@@ -65,9 +65,7 @@ def read_translations(file_name: str, key_column: str) -> dict[str, str]:
         return {row[key_column]: row["name_pl"] for row in csv.DictReader(file)}
 
 
-def parse_exercise(
-    raw: dict[str, Any], names_pl: dict[str, str], equipment_pl: dict[str, str]
-) -> Exercise:
+def parse_exercise(raw: dict[str, Any], names_pl: dict[str, str], equipment_pl: dict[str, str]) -> Exercise:
     muscles = {MUSCLE_KEYS[name]: "primary" for name in raw["primaryMuscles"]}
     if not muscles:
         raise ValueError(f"Exercise {raw['id']} has no primary muscle group")
@@ -93,11 +91,7 @@ def load_exercises() -> list[Exercise]:
         dataset = json.load(response)
     names_pl = read_translations("exercise_names_pl.csv", "source_id")
     equipment_pl = read_translations("equipment_names_pl.csv", "name_en")
-    return [
-        parse_exercise(raw, names_pl, equipment_pl)
-        for raw in dataset
-        if raw["category"] in CATEGORIES
-    ]
+    return [parse_exercise(raw, names_pl, equipment_pl) for raw in dataset if raw["category"] in CATEGORIES]
 
 
 def save_exercises(conn: psycopg.Connection, exercises: list[Exercise]) -> None:
@@ -136,11 +130,7 @@ def save_exercises(conn: psycopg.Connection, exercises: list[Exercise]) -> None:
         ).fetchall()
         ids = dict(saved)
 
-        links = [
-            (ids[e.source_id], key, role)
-            for e in exercises
-            for key, role in e.muscles.items()
-        ]
+        links = [(ids[e.source_id], key, role) for e in exercises for key, role in e.muscles.items()]
         conn.execute(
             "DELETE FROM exercise_muscle_groups WHERE exercise_id = ANY(%s)",
             (list(ids.values()),),

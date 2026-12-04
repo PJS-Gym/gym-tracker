@@ -31,5 +31,8 @@ def test_last_week_on_the_demo_account_matches_the_hand_calculation(client, db):
 
     assert body["workouts"] == report["summary"]["workouts"]
     live = {group["key"]: (group["effective_sets"], group["tonnage_kg"]) for group in body["groups"]}
-    by_hand = {group["key"]: (group["effective_sets"], group["tonnage_kg"]) for group in report["muscle_map"]["groups"]}
+    by_hand = {
+        group["key"]: (group["effective_sets"], group["tonnage_kg"])
+        for group in report["muscle_map"]["groups"]
+    }
     assert live == by_hand

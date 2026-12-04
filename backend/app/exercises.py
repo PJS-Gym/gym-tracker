@@ -102,8 +102,10 @@ class UnknownMuscleGroup(ValueError):
 _SELECT = """
     SELECT e.id, COALESCE(NULLIF(e.name_pl, ''), e.name), e.name, e.equipment, e.equipment_pl,
            e.user_id IS NOT NULL,
-           COALESCE(array_agg(m.muscle_group_key ORDER BY m.muscle_group_key) FILTER (WHERE m.role = 'primary'), '{}'),
-           COALESCE(array_agg(m.muscle_group_key ORDER BY m.muscle_group_key) FILTER (WHERE m.role = 'secondary'), '{}'),
+           COALESCE(array_agg(m.muscle_group_key ORDER BY m.muscle_group_key)
+                    FILTER (WHERE m.role = 'primary'), '{}'),
+           COALESCE(array_agg(m.muscle_group_key ORDER BY m.muscle_group_key)
+                    FILTER (WHERE m.role = 'secondary'), '{}'),
            e.category, e.deleted_at IS NOT NULL
     FROM exercises e
     LEFT JOIN exercise_muscle_groups m ON m.exercise_id = e.id
@@ -138,7 +140,9 @@ def catalogue(conn: Connection, user_id: int) -> Catalogue:
     return Catalogue(
         exercises=[_exercise(row) for row in rows],
         muscle_groups=[Option(key=key, name_pl=name) for key, name in groups],
-        equipment=sorted((Option(key=key, name_pl=name) for key, name in EQUIPMENT_PL.items()), key=lambda o: o.name_pl),
+        equipment=sorted(
+            (Option(key=key, name_pl=name) for key, name in EQUIPMENT_PL.items()), key=lambda o: o.name_pl
+        ),
     )
 
 
@@ -173,7 +177,8 @@ def _save_groups(conn: Connection, exercise_id: int, data: ExerciseIn) -> None:
 def create_exercise(conn: Connection, user_id: int, data: ExerciseIn) -> int:
     with conn.transaction():
         exercise_id = conn.execute(
-            "INSERT INTO exercises (name, equipment, equipment_pl, user_id) VALUES (%s, %s, %s, %s) RETURNING id",
+            "INSERT INTO exercises (name, equipment, equipment_pl, user_id) "
+            "VALUES (%s, %s, %s, %s) RETURNING id",
             (data.name, data.equipment, EQUIPMENT_PL.get(data.equipment or ""), user_id),
         ).fetchone()[0]
         _save_groups(conn, exercise_id, data)
@@ -208,7 +213,8 @@ def delete_exercise(conn: Connection, user_id: int, exercise_id: int) -> bool:
         ).fetchone()[0]
         if used:
             row = conn.execute(
-                "UPDATE exercises SET deleted_at = now() WHERE id = %s AND user_id = %s AND deleted_at IS NULL RETURNING id",
+                "UPDATE exercises SET deleted_at = now() "
+                "WHERE id = %s AND user_id = %s AND deleted_at IS NULL RETURNING id",
                 (exercise_id, user_id),
             ).fetchone()
         else:
@@ -272,9 +278,13 @@ def history(conn: Connection, user_id: int, exercise_id: int) -> History:
     workouts: dict[int, HistoryWorkout] = {}
     for workout_id, day, reps, weight, rpe in rows:
         weight, rpe = float(weight), float(rpe) if rpe is not None else None
-        workout = workouts.setdefault(workout_id, HistoryWorkout(id=workout_id, workout_date=day, sets=[], best_e1rm=None))
+        workout = workouts.setdefault(
+            workout_id, HistoryWorkout(id=workout_id, workout_date=day, sets=[], best_e1rm=None)
+        )
         estimate = e1rm(reps, weight, rpe)
-        workout.sets.append(HistorySet(reps=reps, weight_kg=weight, rpe=rpe, e1rm=round(estimate, 2) if estimate else None))
+        workout.sets.append(
+            HistorySet(reps=reps, weight_kg=weight, rpe=rpe, e1rm=round(estimate, 2) if estimate else None)
+        )
         if estimate is not None and (workout.best_e1rm is None or estimate > workout.best_e1rm):
             workout.best_e1rm = estimate
 
@@ -294,7 +304,11 @@ def history(conn: Connection, user_id: int, exercise_id: int) -> History:
         recent=ordered[:RECENT_WORKOUTS],
         best_e1rm=Record(value=best.best_e1rm, workout_date=best.workout_date) if best else None,
         heaviest=heaviest,
-        points=[Point(workout_date=w.workout_date, e1rm=w.best_e1rm) for w in reversed(ordered) if w.best_e1rm is not None],
+        points=[
+            Point(workout_date=w.workout_date, e1rm=w.best_e1rm)
+            for w in reversed(ordered)
+            if w.best_e1rm is not None
+        ],
     )
 
 
@@ -344,5 +358,8 @@ def last_sets(
         estimate = e1rm(reps, weight, float(rpe) if rpe is not None else None)
         rank = (estimate is not None, estimate or 0, weight, reps)
         if exercise_id not in best or rank > best[exercise_id][0]:
-            best[exercise_id] = (rank, LastSet(exercise_id=exercise_id, workout_date=day, reps=reps, weight_kg=weight))
+            best[exercise_id] = (
+                rank,
+                LastSet(exercise_id=exercise_id, workout_date=day, reps=reps, weight_kg=weight),
+            )
     return [entry for _, entry in best.values()]

@@ -13,7 +13,14 @@ from app.metrics import (
 
 
 def a_set(reps=10, kg=50.0, primary=("chest",), secondary=()):
-    return SetRecord(workout_id=1, workout_date=date(2026, 11, 9), reps=reps, weight_kg=kg, primary=primary, secondary=secondary)
+    return SetRecord(
+        workout_id=1,
+        workout_date=date(2026, 11, 9),
+        reps=reps,
+        weight_kg=kg,
+        primary=primary,
+        secondary=secondary,
+    )
 
 
 def test_a_set_counts_1_for_primary_and_half_for_secondary():

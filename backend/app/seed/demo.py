@@ -147,8 +147,7 @@ def load_exercise_ids(conn: psycopg.Connection, workouts: list[Workout]) -> dict
     ids = dict(rows)
     if missing := wanted - ids.keys():
         raise RuntimeError(
-            f"{len(missing)} exercises are missing. "
-            "Run `uv run python -m app.seed.import_exercises` first."
+            f"{len(missing)} exercises are missing. Run `uv run python -m app.seed.import_exercises` first."
         )
     return ids
 
@@ -231,9 +230,7 @@ def create_demo_account(conn: psycopg.Connection, today: date) -> None:
             """,
             [
                 (workout_exercise_id, position, s.reps, s.weight_kg, s.rpe)
-                for workout_exercise_id, (_, _, exercise) in zip(
-                    workout_exercise_ids, logged, strict=True
-                )
+                for workout_exercise_id, (_, _, exercise) in zip(workout_exercise_ids, logged, strict=True)
                 for position, s in enumerate(exercise.sets)
             ],
         )

@@ -27,7 +27,9 @@ class DateRange(BaseModel):
     end: date
 
 
-def resolve_range(kind: RangeKind, today: date, start: date | None = None, end: date | None = None) -> DateRange:
+def resolve_range(
+    kind: RangeKind, today: date, start: date | None = None, end: date | None = None
+) -> DateRange:
     """The dates a range covers. "Last 4 weeks" is this week and the 3 before it."""
     monday, sunday = week_of(today)
     if kind == "this_week":
@@ -80,7 +82,8 @@ def load_sets(conn: Connection, user_id: int, start: date, end: date) -> list[Se
 def workout_days(conn: Connection, user_id: int, start: date, end: date) -> list[tuple[int, date]]:
     """(workout id, date) of every finished workout in the range, including ones with no sets."""
     return conn.execute(
-        f"SELECT w.id, w.workout_date FROM workouts w WHERE w.user_id = %s AND w.workout_date BETWEEN %s AND %s AND {FINISHED}",
+        "SELECT w.id, w.workout_date FROM workouts w "
+        f"WHERE w.user_id = %s AND w.workout_date BETWEEN %s AND %s AND {FINISHED}",
         (user_id, start, end),
     ).fetchall()
 
@@ -113,7 +116,11 @@ def summarise(conn: Connection, user_id: int, date_range: DateRange) -> Summary:
         for key, name_pl in conn.execute("SELECT key, name_pl FROM muscle_groups").fetchall()
     ]
     groups.sort(key=lambda g: (-g.effective_sets, -g.tonnage_kg, g.name_pl))
-    return Summary(range=date_range, workouts=len(workout_days(conn, user_id, date_range.start, date_range.end)), groups=groups)
+    return Summary(
+        range=date_range,
+        workouts=len(workout_days(conn, user_id, date_range.start, date_range.end)),
+        groups=groups,
+    )
 
 
 class LastWorkout(BaseModel):
@@ -173,6 +180,9 @@ def home(conn: Connection, user_id: int, today: date) -> Home:
             workouts=len(trained),
             # A set's effective sets summed over its muscle groups, the same total as the report.
             effective_sets=round(sum(effective_sets_by_group(sets).values()), 2),
-            days=[WeekDay(date=monday + timedelta(days=i), trained=monday + timedelta(days=i) in trained_dates) for i in range(7)],
+            days=[
+                WeekDay(date=monday + timedelta(days=i), trained=monday + timedelta(days=i) in trained_dates)
+                for i in range(7)
+            ],
         ),
     )
