@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     # Pooled Neon connection string.
     DATABASE_URL: str | None = None
+    # Direct connection for schema migrations; falls back to DATABASE_URL.
+    DATABASE_URL_UNPOOLED: str | None = None
 
     # Clerk session tokens are verified with CLERK_JWT_KEY (the instance's PEM public key, no
     # network call) or, without it, with the keys published at CLERK_JWKS_URL

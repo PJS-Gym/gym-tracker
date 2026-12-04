@@ -11,7 +11,9 @@
     uv
     git
     gh
+    gnumake
     postgresql
+    terraform
   ];
 
   enterShell = ''

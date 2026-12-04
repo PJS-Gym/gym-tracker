@@ -20,5 +20,15 @@ entrypoint = "app.main:app"
 
 [dependency-groups]
 dev = [
-    "pytest>=9.2.0",
+  "pytest>=9.2.0",
+  "ruff>=0.8.0",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

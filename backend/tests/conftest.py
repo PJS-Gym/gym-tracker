@@ -53,12 +53,12 @@ def migrated_url():
     url = os.environ.get("TEST_DATABASE_URL")
     if not url:
         pytest.skip("TEST_DATABASE_URL is not set")
-    database_url = settings.DATABASE_URL
-    settings.DATABASE_URL = url
-    try:
+    # Both, because migrations prefer DATABASE_URL_UNPOOLED: setting only one would migrate the
+    # database in .env.local.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(settings, "DATABASE_URL", url)
+        patch.setattr(settings, "DATABASE_URL_UNPOOLED", url)
         command.upgrade(Config(str(ALEMBIC_INI)), "head")
-    finally:
-        settings.DATABASE_URL = database_url
     return url
 
 

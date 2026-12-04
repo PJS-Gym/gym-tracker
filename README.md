@@ -113,24 +113,40 @@ uv run fastapi dev
 
 Postgres runs on [Neon](https://neon.com); `neon.ts` in the repo root declares the services. Only the backend connects to it.
 
-From the repo root:
+### Local development
 
+Requires running `Docker` and `make`. From the repo root:
+
+Start Postgres and apply migrations
 ```bash
-npm i -g neon
-neon login
-neon link --org-id org-rough-cake-25119073 --project-id muddy-wave-76386845 --branch production
-neon env pull   # writes DATABASE_URL to .env.local in the repo root
+make db-up
+```
+Run the backend against the local database
+```bash
+make backend-local
 ```
 
-The backend reads that root `.env.local` (`backend/app/core/config.py`) and queries Postgres with psycopg (`backend/app/core/db.py`). Check the connection at http://localhost:8000/api/v1/health/db.
+`make db-down` stops the database without deleting data. Check the connection at http://localhost:8000/api/v1/health/db.
 
-Schema changes are Alembic migrations in `backend/migrations/versions/`. Apply them to the branch in `.env.local` from `backend/`:
-
+### Migrations
+Apply migrations to the configured database
 ```bash
-uv run alembic upgrade head
+make migrate
 ```
 
-Import the shared exercises from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), also from `backend/`. Running it again updates them without creating duplicates:
+For production or a PR database, explicitly select the target branch:
+
+```bash
+DATABASE_URL_UNPOOLED='<target branch direct connection string>' make migrate
+```
+
+Create new migrations in `backend/` with `uv run alembic revision -m "description"`, then fill in `upgrade()` and `downgrade()`.
+
+### Exercises and demo data
+
+Both commands run from `backend/` and write to the database in `DATABASE_URL`. For the local one, put `DATABASE_URL=postgresql://gym:gym@127.0.0.1:5433/gym_tracker` in front.
+
+Import the shared exercises from [free-exercise-db](https://github.com/yuhonas/free-exercise-db). Running it again updates them without creating duplicates:
 
 ```bash
 uv run python -m app.seed.import_exercises
@@ -141,8 +157,6 @@ Create the demo account with 8 weeks of data, after the import. Running it again
 ```bash
 uv run python -m app.seed.demo
 ```
-
-The project's settings (region, Postgres version, compute, retention) are managed with Terraform in `infra/neon/`. See its README.
 
 ## Authentication
 
@@ -171,12 +185,13 @@ Set the same variables in Vercel for production and previews.
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql://localhost/gym_test uv run pytest   # DB tests are skipped without it
+uv run pytest tests/unit
+TEST_DATABASE_URL=postgresql://localhost/gym_test uv run pytest   # the integration tests are skipped without it
 ```
 
-## CI
+The integration tests migrate that database and delete its users, so never point `TEST_DATABASE_URL` at one you want to keep.
 
-On every pull request and push to `main`:
-
-- `frontend`: `bun install --frozen-lockfile`, `bun run lint`, `bun run build`
-- `backend`: `uv sync --locked`, then checks that `app.main` imports
+```bash
+cd frontend
+bun run test
+```

@@ -1,57 +1,27 @@
-from logging.config import fileConfig
-
 from alembic import context
-from sqlalchemy import create_engine, pool
-from sqlalchemy.engine import URL, make_url
+from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
+from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
 
-config = context.config
+database_url = settings.DATABASE_URL_UNPOOLED or settings.DATABASE_URL
+if not database_url:
+    raise RuntimeError("Set DATABASE_URL or DATABASE_URL_UNPOOLED before migrating.")
 
-if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
-
-# Migrations are hand-written SQL, so there is no model metadata to compare against.
-target_metadata = None
-
-
-def get_url() -> URL:
-    """Return the DATABASE_URL from .env.local, using the psycopg driver."""
-    if not settings.DATABASE_URL:
-        raise RuntimeError("DATABASE_URL is not set. Run `neon env pull` in the repo root.")
-    return make_url(settings.DATABASE_URL).set(drivername="postgresql+psycopg")
-
-
-def run_migrations_offline() -> None:
-    """Print the migration SQL instead of running it (`alembic upgrade head --sql`)."""
-    context.configure(
-        url=get_url(),
-        target_metadata=target_metadata,
-        literal_binds=True,
-        dialect_opts={"paramstyle": "named"},
-    )
-
-    with context.begin_transaction():
-        context.run_migrations()
-
-
-def run_migrations_online() -> None:
-    """Run the migrations against the database."""
-    connectable = create_engine(
-        get_url(),
-        poolclass=pool.NullPool,
-        # Same as app/core/db.py: Neon's pooler doesn't keep prepared statements.
-        connect_args={"prepare_threshold": None},
-    )
-
-    with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
-
-        with context.begin_transaction():
-            context.run_migrations()
-
+url = make_url(database_url).set(drivername="postgresql+psycopg")
 
 if context.is_offline_mode():
-    run_migrations_offline()
+    context.configure(url=url, literal_binds=True)
+    with context.begin_transaction():
+        context.run_migrations()
 else:
-    run_migrations_online()
+    # Same as app/core/db.py: without DATABASE_URL_UNPOOLED this is Neon's pooler, which doesn't keep
+    # prepared statements.
+    engine = create_engine(url, poolclass=NullPool, connect_args={"prepare_threshold": None})
+    with engine.connect() as connection:
+        context.configure(connection=connection)
+        with context.begin_transaction():
+            connection.exec_driver_sql("SELECT pg_advisory_xact_lock(743219861)")
+            context.run_migrations()
+    engine.dispose()
