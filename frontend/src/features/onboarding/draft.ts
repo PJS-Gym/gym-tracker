@@ -2,7 +2,7 @@ import type { Sex } from "@/features/profile/validation";
 import type { OnboardingData } from "./actions";
 
 // A guest fills in onboarding before they have an account. Their answers wait here, in this
-// browser, until sign-up finishes and /onboarding/zapisz saves them to the new account.
+// browser, until sign-up finishes and /onboarding/save saves them to the new account.
 const KEY = "gym-tracker:onboarding-draft";
 
 /** `data: null` means the guest skipped everything. */

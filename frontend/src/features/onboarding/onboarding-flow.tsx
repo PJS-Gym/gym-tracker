@@ -120,7 +120,7 @@ type Mode = "guest" | "member";
 
 /**
  * Welcome, one question per step, a short tutorial, then the account. A guest's answers wait in
- * this browser until sign-up (/sign-up, then /onboarding/zapisz); a member who is signed in but
+ * this browser until sign-up (/sign-up, then /onboarding/save); a member who is signed in but
  * has not onboarded saves straight to their account.
  */
 export function OnboardingFlow({ mode }: { mode: Mode }) {
@@ -157,7 +157,7 @@ function Flow({ mode }: { mode: Mode }) {
 
   // Filled in as a guest, then signed in to an existing account instead of signing up: save that.
   useEffect(() => {
-    if (mode === "member" && readDraft()) router.replace("/onboarding/zapisz");
+    if (mode === "member" && readDraft()) router.replace("/onboarding/save");
   }, [mode, router]);
 
   // The answer field takes focus, so typing can start at once; otherwise the question does.
