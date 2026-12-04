@@ -22,6 +22,7 @@ entrypoint = "app.main:app"
 dev = [
   "pytest>=9.2.0",
   "ruff>=0.8.0",
+  "testcontainers[postgres]>=4.13.0",
 ]
 
 [tool.pytest.ini_options]
