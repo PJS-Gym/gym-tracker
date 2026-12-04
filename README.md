@@ -7,6 +7,7 @@ Next.js frontend and FastAPI backend in one repo.
 - `frontend/`: Next.js app, managed with [bun](https://bun.sh)
 - `backend/`: FastAPI app, managed with [uv](https://docs.astral.sh/uv/)
 - `.github/workflows/`: CI
+- `docs/`: the [weekly report format](docs/report-snapshot.md) and the [pull requests v1 was built from](docs/v1-pull-requests.md), with their authors
 
 ## Live URLs
 
