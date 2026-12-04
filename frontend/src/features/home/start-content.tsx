@@ -158,6 +158,9 @@ function Hero({ name, today, home }: { name: string; today: string; home: Home }
 }
 
 function LastWorkoutCard({ workout, today }: { workout: LastWorkout; today: string }) {
+  // "Dziś" and "Wczoraj" get the date below; older workouts already show it as the title.
+  const relativeDay = formatRelativeDay(workout.workout_date, today);
+  const longDay = formatLongDay(workout.workout_date);
   return (
     <section aria-labelledby="start-last" className="grid grid-rows-[auto_1fr] gap-4">
       <h2 id="start-last" className="m-0 text-title-s font-bold">
@@ -171,9 +174,9 @@ function LastWorkoutCard({ workout, today }: { workout: LastWorkout; today: stri
         <span className="flex items-start justify-between gap-4">
           <span className="grid gap-1">
             <span className="text-title-l font-extrabold first-letter:uppercase">
-              {formatRelativeDay(workout.workout_date, today)}
+              {relativeDay}
             </span>
-            <span className="text-body-s text-fg-2 first-letter:uppercase">{formatLongDay(workout.workout_date)}</span>
+            {relativeDay !== longDay && <span className="text-body-s text-fg-2 first-letter:uppercase">{longDay}</span>}
           </span>
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-raised text-fg transition-transform duration-200 group-hover:translate-x-0.5">
             <Icon name="chevron-right" size={20} />
