@@ -9,7 +9,7 @@ import { type AuthProblem, describeAuthError, isEmail } from "./auth-errors";
 import { AuthHeading, AuthNotice, AuthStep, CodeStep, GoogleButton, navigateTo, OrDivider, PASSWORD_MIN_LENGTH, PasswordField } from "./auth-ui";
 
 // Saves answers given during onboarding, or opens onboarding when there are none.
-const AFTER_SIGN_UP = "/onboarding/zapisz";
+const AFTER_SIGN_UP = "/onboarding/save";
 
 type Props = { title: string; intro: ReactNode };
 
