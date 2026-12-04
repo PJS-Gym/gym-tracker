@@ -3,7 +3,7 @@ from datetime import timedelta
 import pytest
 
 from tests.conftest import make_token
-from tests.test_training import HEADERS, MONDAY, TODAY, exercise, user_id, workout
+from tests.integration.test_training import HEADERS, MONDAY, TODAY, exercise, user_id, workout
 
 JAN = {"Authorization": f"Bearer {make_token(sub='user_jan')}"}
 URL = "/api/v1/me/workouts"

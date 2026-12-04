@@ -16,7 +16,7 @@ from app.seed.demo import CLERK_ID, create_demo_account
 from app.seed.import_exercises import SOURCE
 from tests.conftest import make_token
 
-REPORT = Path(__file__).resolve().parents[1] / "app" / "seed" / "demo_reports" / "with_body.json"
+REPORT = Path(__file__).resolve().parents[2] / "app" / "seed" / "demo_reports" / "with_body.json"
 
 
 def test_last_week_on_the_demo_account_matches_the_hand_calculation(client, db):
