@@ -1,7 +1,7 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
 import { THEME_SCRIPT } from "@/features/theme/theme";
-import { uiPreview } from "@/lib/ui-preview";
+import { withoutClerk } from "@/lib/ui-preview";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -28,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-full">
-        {uiPreview ? (
+        {withoutClerk ? (
           children
         ) : (
           // Clerk v7: the provider goes inside <body>, not around <html>.

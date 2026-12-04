@@ -4,7 +4,7 @@ import { useClerk } from "@clerk/nextjs";
 import type { ReactNode } from "react";
 import { AppIcon } from "@/components/app-icons";
 import { clearDraft } from "@/features/onboarding/draft";
-import { uiPreview } from "@/lib/ui-preview";
+import { withoutClerk } from "@/lib/ui-preview";
 
 type Props = { children: (signOut: () => void) => ReactNode };
 
@@ -17,9 +17,9 @@ function ClerkSignOut({ children }: Props) {
   });
 }
 
-/** Hands its child a sign-out function. In UI preview there is no Clerk, so it does nothing. */
+/** Hands its child a sign-out function. Without Clerk there is no session to end, so it does nothing. */
 export function SignOut({ children }: Props) {
-  return uiPreview ? children(() => {}) : <ClerkSignOut>{children}</ClerkSignOut>;
+  return withoutClerk ? children(() => {}) : <ClerkSignOut>{children}</ClerkSignOut>;
 }
 
 /** A round sign-out button, for the side menu's account card. */

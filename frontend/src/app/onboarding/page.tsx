@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { OnboardingFlow } from "@/features/onboarding/onboarding-flow";
 import { getProfile } from "@/lib/profile";
-import { uiPreview } from "@/lib/ui-preview";
+import { testSession, uiPreview } from "@/lib/ui-preview";
 
 export const metadata: Metadata = {
   title: "Poznajmy się",
@@ -26,7 +26,7 @@ export default function OnboardingPage() {
 async function FirstRunOnly() {
   // UI preview has a finished sample profile, and no Clerk to sign up with.
   if (uiPreview) return <OnboardingFlow mode="member" />;
-  if ((await auth()).userId === null) return <OnboardingFlow mode="guest" />;
+  if (!testSession && (await auth()).userId === null) return <OnboardingFlow mode="guest" />;
   const profile = await getProfile();
   if (profile.onboarded_at) redirect("/");
   return <OnboardingFlow mode="member" />;

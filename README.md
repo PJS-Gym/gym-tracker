@@ -185,13 +185,23 @@ Set the same variables in Vercel for production and previews.
 
 ```bash
 cd backend
-uv run pytest tests/unit
-TEST_DATABASE_URL=postgresql://localhost/gym_test uv run pytest   # the integration tests are skipped without it
+uv run pytest
 ```
 
-The integration tests migrate that database and delete its users, so never point `TEST_DATABASE_URL` at one you want to keep.
+With Docker running, the integration tests start their own Postgres with [testcontainers](https://testcontainers.com) and remove it afterwards. Without Docker they are skipped. To use another database, set `TEST_DATABASE_URL`, as CI does. The tests migrate it and delete its users, so never point it at one you want to keep.
 
 ```bash
 cd frontend
 bun run test
 ```
+
+### The whole app on a temporary database
+
+```bash
+make temp-app               # signed in as the demo account, with 8 weeks of training
+make temp-app USER_ID=new   # signed in as a new member, before onboarding
+```
+
+This needs Docker and `bun`. It starts Postgres, the backend and the frontend on free ports and prints the address, for clicking through by hand or with a browser agent such as [agent-browser](https://agent-browser.dev). Ctrl+C removes everything. Stop your own `bun dev` first, because Next.js runs one dev server per folder.
+
+Clerk is not involved, so sign-in, sign-up and sign-out cannot be tested this way. The frontend sends a token signed with a throwaway key, and the backend verifies it as usual. The frontend accepts it only in `next dev`, never in a production build.

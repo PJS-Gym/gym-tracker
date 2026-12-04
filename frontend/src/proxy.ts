@@ -1,6 +1,6 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { type NextFetchEvent, type NextRequest, NextResponse } from "next/server";
-import { uiPreview } from "@/lib/ui-preview";
+import { withoutClerk } from "@/lib/ui-preview";
 
 // Open without signing in: sign-in, sign-up, the public report at /r/<id>, and onboarding, which ends
 // by creating the account. Everything else sends a guest to /sign-in?redirect_url=<where they were>,
@@ -35,7 +35,7 @@ const clerk = clerkMiddleware(
 );
 
 export default function proxy(request: NextRequest, event: NextFetchEvent) {
-  return uiPreview ? NextResponse.next() : clerk(request, event);
+  return withoutClerk ? NextResponse.next() : clerk(request, event);
 }
 
 export const config = {
