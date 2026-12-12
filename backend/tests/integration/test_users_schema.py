@@ -1,37 +1,24 @@
-import unittest
-from uuid import uuid4
-
 import psycopg
+import pytest
 
-from app.core.config import settings
+
+def test_a_user_needs_only_a_clerk_id(db):
+    row = db.execute(
+        "INSERT INTO users (clerk_id) VALUES ('user_a') RETURNING email, created_at, weekly_report_email"
+    ).fetchone()
+    assert row[0] is None
+    assert row[1].tzinfo is not None
+    assert row[2] is True
 
 
-class UsersSchemaTest(unittest.TestCase):
-    def test_required_fields_default_timestamp_and_unique_clerk_id(self):
-        clerk_id = f"user_test_{uuid4().hex}"
-        with psycopg.connect(settings.DATABASE_URL) as conn:
-            try:
-                row = conn.execute(
-                    "INSERT INTO users (clerk_id, email) VALUES (%s, %s) "
-                    "RETURNING clerk_id, email, created_at",
-                    (clerk_id, "test@example.com"),
-                ).fetchone()
-                self.assertEqual(row[:2], (clerk_id, "test@example.com"))
-                self.assertIsNotNone(row[2].tzinfo)
-                with self.assertRaises(psycopg.errors.UniqueViolation):
-                    with conn.transaction():
-                        conn.execute(
-                            "INSERT INTO users (clerk_id, email) VALUES (%s, %s)",
-                            (clerk_id, "other@example.com"),
-                        )
-                for column in ("clerk_id", "email", "created_at"):
-                    with self.assertRaises(psycopg.errors.NotNullViolation):
-                        with conn.transaction():
-                            conn.execute(
-                                f"INSERT INTO users (clerk_id, email, created_at) "
-                                f"VALUES (%s, %s, CURRENT_TIMESTAMP) "
-                                f"ON CONFLICT (clerk_id) DO UPDATE SET {column} = NULL",
-                                (clerk_id, "test@example.com"),
-                            )
-            finally:
-                conn.rollback()
+def test_clerk_id_is_unique(db):
+    db.execute("INSERT INTO users (clerk_id) VALUES ('user_a')")
+    with pytest.raises(psycopg.errors.UniqueViolation):
+        db.execute("INSERT INTO users (clerk_id) VALUES ('user_a')")
+
+
+@pytest.mark.parametrize("column", ["clerk_id", "created_at"])
+def test_required_columns_cannot_be_cleared(db, column):
+    db.execute("INSERT INTO users (clerk_id) VALUES ('user_a')")
+    with pytest.raises(psycopg.errors.NotNullViolation):
+        db.execute(f"UPDATE users SET {column} = NULL")

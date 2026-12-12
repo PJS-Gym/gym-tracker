@@ -16,7 +16,9 @@ if context.is_offline_mode():
     with context.begin_transaction():
         context.run_migrations()
 else:
-    engine = create_engine(url, poolclass=NullPool)
+    # Same as app/core/db.py: without DATABASE_URL_UNPOOLED this is Neon's pooler, which doesn't keep
+    # prepared statements.
+    engine = create_engine(url, poolclass=NullPool, connect_args={"prepare_threshold": None})
     with engine.connect() as connection:
         context.configure(connection=connection)
         with context.begin_transaction():
